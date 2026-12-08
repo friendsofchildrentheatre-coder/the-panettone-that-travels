@@ -81,6 +81,7 @@ footer{text-align:center;font-size:.82rem;opacity:.75;margin-top:26px}
 #jf,#jok{max-width:480px;margin:0 auto 28px;padding:20px;background:rgba(4,26,20,.7);border:1px solid rgba(224,180,90,.6)}
 #jf .ck{display:flex;gap:10px;align-items:flex-start;margin:16px 0 0;color:var(--wh)}
 #jf input[type=checkbox]{width:22px;height:22px;flex:none;accent-color:var(--gold)}
+#arr{max-width:480px;margin:0 auto 18px;padding:16px;background:rgba(224,180,90,.15);border:1px solid var(--gold)}
 .hp{position:absolute;left:-9999px;height:0;overflow:hidden}
 #cards{display:grid;gap:12px;text-align:left;margin-top:14px}
 .card{display:flex;gap:14px;align-items:flex-start;background:var(--wh);color:#33150f;padding:14px 16px;border-left:6px solid var(--red)}
@@ -137,8 +138,8 @@ footer{text-align:center;font-size:.82rem;opacity:.75;margin-top:26px}
 <h2>Make it yours</h2>
 <form id="f" onsubmit="return false" novalidate>
 <label for="to">Recipient’s first name</label><input id="to" maxlength="24" autocomplete="off">
-<label for="fr">Gifted by (leave empty to sign as Story Sigana Online Cultural Centre)</label><input id="fr" maxlength="40" autocomplete="off" placeholder="Story Sigana Online Cultural Centre">
-<label for="de">Christmas dedication (optional)</label><textarea id="de" maxlength="140" placeholder="Wishing you peace, warmth and a very sweet Christmas…"></textarea>
+<input id="fr" type="hidden"><p style="margin:14px 0 0;font-size:.92rem;text-align:left">Gifted by <b>Story Sigana Online Cultural Centre</b>, with our Christmas message.</p>
+<input id="de" type="hidden">
 <label>Choose your wrapping</label>
 <div class="wr" role="group" aria-label="Wrapping design">
 <button type="button" data-w="1" aria-pressed="true"><i style="background:repeating-linear-gradient(45deg,#9b1c2b 0 6px,#e0b45a 6px 8px)"></i>Red &amp; gold</button>
@@ -185,6 +186,7 @@ footer{text-align:center;font-size:.82rem;opacity:.75;margin-top:26px}
 <div><b id="stD">0</b><span>✈️ DISTANCE TRAVELLED (km)</span></div>
 </div>
 <p class="note" id="trkNote" hidden>The journey database is not connected yet, so no stops are shown and new stops cannot be saved. See SETUP.md.</p>
+<div id="arr" hidden><p>📍 Your panettone has arrived in <b id="arrPlace"></b>!</p><p class="fine" style="margin:6px 0 12px">Detected approximately from your internet connection. Only your city and country are shown, and only after approval.</p><div class="acts" style="margin:0"><button class="btn" id="arrYes">ADD MY CITY TO THE JOURNEY 🎁</button><button class="btn alt" id="arrNo">NOT MY CITY</button></div><p class="err" id="arrErr" role="alert"></p></div>
 <div id="map" role="region" aria-label="Interactive world map of the panettone journey"></div>
 <div class="acts">
 <button class="btn" id="addBtn" aria-expanded="false" aria-controls="jf">📍 ADD A NEW DESTINATION</button>
@@ -282,7 +284,7 @@ function waLink(){const f=$('#fn').value.trim(),l=f?URL0+'?to='+encodeURICompone
  $('#wa').href='https://wa.me/?text='+encodeURIComponent(m);$('#cp').dataset.l=l}
 $('#fn').oninput=waLink;
 $('#cp').onclick=()=>copy($('#cp').dataset.l||URL0,'Link copied. Pass the sweetness forward!');
-if(qt){$('#to').value=qt;$('#fr').value=qf;$('#de').value=qm;$('#tagTo').textContent=qt;W=qw;app.dataset.w=W;
+if(qt){$('#to').value=qt;$('#tagTo').textContent=qt;W=qw;app.dataset.w=W;
  $$('.wr button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.w===W));
  $('#lead1').textContent='A Christmas gift is waiting for '+qt+', sent with love by '+(qf||SIGN)+'. Because the greatest gifts are those we share.';
  $('#toForm').textContent='PREPARE MY CHRISTMAS GIFT';$('#toForm').onclick=()=>$('#prep').click()}
@@ -346,7 +348,20 @@ g('#jf').onsubmit=async e=>{e.preventDefault();const er=g('#jerr'),b=g('#jsend')
 async function pass(){try{if(navigator.share){await navigator.share({text:MSG,url:U});return}}catch(e){if(e.name==='AbortError')return}
  copy(MSG+' '+U,'Link copied. Paste it to pass the panettone on!')}
 g('#passBtn').onclick=pass;g('#passBtn2').onclick=pass;
-load();
+let det=null;
+async function detect(){
+ if(!ON)return;try{if(localStorage.getItem('pttLast'))return}catch(x){}
+ try{const j=await(await fetch('https://ipwho.is/?fields=success,city,country,latitude,longitude')).json();
+  if(!j.success||!j.city||!j.country||typeof j.latitude!=='number')return;
+  det={city:clean(j.city).slice(0,60),country:clean(j.country).slice(0,60),lat:Math.round(j.latitude*100)/100,lng:Math.round(j.longitude*100)/100};
+  g('#arrPlace').textContent=det.city+', '+det.country;g('#arr').hidden=false}catch(e){}}
+g('#arrYes').onclick=async()=>{const b=g('#arrYes');b.disabled=true;g('#arrErr').textContent='';
+ try{const r=await fetch(API,{method:'POST',headers:{...H,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(det)});
+  if(!r.ok)throw 0;try{localStorage.setItem('pttLast',Date.now())}catch(x){}
+  g('#arr').hidden=true;g('#jok').hidden=false;g('#jok').scrollIntoView({behavior:'smooth',block:'center'})}
+ catch(x){g('#arrErr').textContent='Something went wrong, your stop was not saved. Please try again.'}b.disabled=false};
+g('#arrNo').onclick=()=>{g('#arr').hidden=true;if(g('#jf').hidden)g('#addBtn').click();if(det){g('#jc').value=det.city;g('#jn').value=det.country}};
+load();detect();
 })();
 </script>
 </body>
